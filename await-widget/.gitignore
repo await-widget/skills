@@ -5,3 +5,6 @@ yarn.lock
 
 # OS X
 .DS_Store
+
+# Local Await connection
+.await/

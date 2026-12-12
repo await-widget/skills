@@ -2,6 +2,10 @@
 
 Use the computer bridge to sync a local widget folder with Await or to run app commands for previews and debugging.
 
+## Before connecting
+
+Confirm the selected local folder and destination widget. Sync replaces the widget's files in Await. Keep the connection URL and `.await/bridge.json` private because they contain the bridge token.
+
 ## Start And Connect
 
 1. Start the bridge:
@@ -16,7 +20,17 @@ Select the widget directory when prompted.
 
 Run `npx await-widget --help` for the current command list and schemas.
 
-## Agent Loop
+## App Commands
+
+Run `npx await-widget app <command> [options]` in the bridge workspace. For example:
+
+```sh
+npx await-widget app open-syncing-widget-detail
+npx await-widget app wait-for-widget-ready --widget-id YourWidget
+npx await-widget app capture-current-preview --widget-id YourWidget
+```
+
+Use the actual widget ID in place of `YourWidget`. For debugging or preview changes, choose the relevant commands below.
 
 1. Edit widget files in the local workspace.
 2. Open the connected detail page with `open-syncing-widget-detail`.

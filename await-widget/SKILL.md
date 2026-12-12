@@ -1,8 +1,8 @@
 ---
 name: await-widget
-description: Develop and review user-authored widgets with Await's public TSX runtime and CLI. Use when creating widget projects, planning widget sizes and layouts, writing widget TSX, checking types, syncing local files, inspecting widget build errors, or capturing previews.
+description: Develop and review user-authored widgets with Await's public TSX runtime and CLI. Use for Await widget projects, layout, timelines, button intents, panels, resources, type checks, sync, build errors, and previews.
 metadata:
-  version: "1.0.8"
+  version: "1.0.9"
 ---
 
 ## Install the Skill
@@ -15,39 +15,34 @@ npx skills add await-widget/skills
 
 ## Update on Use
 
-When this skill was installed with `npx skills add`, check for updates once at the start of each invocation. Run `npx skills update await-widget -g` for a global install, or run `npx skills update await-widget -p` from the installation project's root for a project install. After the command completes, re-read this installed `SKILL.md` and follow the current instructions for the rest of the task.
+Await evolves with the iOS app. For installs managed by `npx skills`, run the matching update once at the start of every invocation, before working on the widget.
+
+- Global install: `npx skills update await-widget -g`
+- Project install: `npx skills update await-widget -p` from the project root
+
+Re-read this installed `SKILL.md` after the command and use the refreshed instructions for this invocation. If the check fails or finds no matching installation, report that the version is unverified. Check the project's installed runtime declarations before relying on new APIs.
 
 ## Routing
 
-Treat this skill as a routing layer rather than a complete reference.
+Resolve these paths from this skill directory. Open the guide relevant to the task.
 
-Combine it with the user's installed `@await-widget/runtime` declarations and the task-specific docs in this skill's `docs-source/` directory. Resolve these paths relative to this `SKILL.md` file, not the user's workspace. See `docs-source/index.md` for the guides directory, then read only the guide needed for the current task.
+- New widget or workspace → `docs-source/guides/create-a-widget.md`
+- Size, layout, legibility or rendering → `docs-source/guides/design.md`
+- Scheduled updates and async data → `docs-source/guides/timeline.md`
+- Tap actions and persistent state → `docs-source/guides/widget-button.md`
+- Editable panel controls → `docs-source/guides/panels.md`
+- Images, SVG and audio → `docs-source/guides/resources.md`
+- Sync, build errors, logs or preview capture → `docs-source/guides/connection.md`
 
-`docs-source/guides/design.md` covers widget sizes, layout rules, legibility and content, animation stability, and buttons. `docs-source/guides/resources.md` covers local SVG, image, and audio assets.
+See `examples/Flip Album/` for full-color images, `examples/2048/` for button-driven state, and `examples/Dose Counter/` for local images and audio.
 
 ## Overview
 
-Await widgets are written in TSX syntax with SwiftUI-style naming, but they are not React, DOM, or SwiftUI. The syntax and naming are borrowed, but the API contract is defined entirely by `@await-widget/runtime` types.
-
-Await provides two callback functions to iOS: `widgetTimeline()` returns dated entries, and `widget(entry)` returns the view for the entry specified by iOS. iOS decides when to call these functions and may reject overly frequent timeline refresh requests for battery efficiency.
-
-```text
-[1] iOS decides when to update the widget
-     │
-     ▼ calls
-[2] widgetTimeline()
-     │
-     ▼ returns Entry[]
-[3] { entry@09:00, entry@09:01, entry@09:02, ... }
-     │
-     ▼ iOS specifies entry@09:01, calls
-[4] widget(entry)
-     │
-     ▼ returns the widget view
-```
+Await uses TSX with SwiftUI-style naming. Register `widget(entry)` with `Await.define` to render the requested entry. Add `widgetTimeline(context)` only when scheduled entries or asynchronous preparation are needed. It returns a timeline containing dated entries. iOS controls refresh timing.
 
 ## Core Rules
 
+* Omit `autoAccented` from `Await.define` by default. In accented rendering mode, Await automatically applies a tint treatment to the whole widget. Examples such as Flip Album set `autoAccented: false` to disable that treatment and use `<Image accented='fullColor' … />` to preserve the original colors of selected images. Use this combination when the design calls for those images to stay in full color in accented mode.
 * All available APIs and types are defined in `node_modules/@await-widget/runtime/types/*.d.ts`. Treat these files as the source of truth. Do not use any APIs or features outside these declarations, including the HTML DOM, browser and Node APIs (including `fetch`), CSS, or React-style hooks and state.
 * TSX components are imported from the `await` module (e.g. `import {Text, ZStack} from 'await';`). Component, prop, modifier definitions live in `node_modules/@await-widget/runtime/types/await.d.ts`.
 * Bridge APIs are host-provided globals (`Await`, `AwaitStore`, `AwaitNetwork`, `AwaitMusic`, etc.). Use them directly; do not import them. Their signatures live in `node_modules/@await-widget/runtime/types/bridge.d.ts`.
