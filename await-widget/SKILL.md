@@ -2,7 +2,7 @@
 name: await-widget
 description: Develop and review user-authored widgets with Await's public TSX runtime and CLI. Use for Await widget projects, layout, timelines, button intents, panels, resources, type checks, sync, build errors, and previews.
 metadata:
-  version: "1.0.9"
+  version: "1.0.10"
 ---
 
 ## Install the Skill
@@ -34,7 +34,7 @@ Resolve these paths from this skill directory. Open the guide relevant to the ta
 - Images, SVG and audio → `docs-source/guides/resources.md`
 - Sync, build errors, logs or preview capture → `docs-source/guides/connection.md`
 
-See `examples/Flip Album/` for full-color images, `examples/2048/` for button-driven state, and `examples/Dose Counter/` for local images and audio.
+See `examples/Flip Album/` for full-color images, `examples/Checklist/` for button-driven state, and `examples/Drum Pad/` for audio.
 
 ## Overview
 
