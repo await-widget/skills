@@ -42,6 +42,7 @@ Await uses TSX with SwiftUI-style naming. Register `widget(entry)` with `Await.d
 
 ## Core Rules
 
+* In the **Glass** container, iOS always sets `entry.colorScheme` to `'dark'`, so choose **Transparent** to follow the system appearance.
 * Omit `autoAccented` from `Await.define` by default. In accented rendering mode, Await automatically applies a tint treatment to the whole widget. Examples such as Flip Album set `autoAccented: false` to disable that treatment and use `<Image accented='fullColor' … />` to preserve the original colors of selected images. Use this combination when the design calls for those images to stay in full color in accented mode.
 * All available APIs and types are defined in `node_modules/@await-widget/runtime/types/*.d.ts`. Treat these files as the source of truth. Do not use any APIs or features outside these declarations, including the HTML DOM, browser and Node APIs (including `fetch`), CSS, or React-style hooks and state.
 * TSX components are imported from the `await` module (e.g. `import {Text, ZStack} from 'await';`). Component, prop, modifier definitions live in `node_modules/@await-widget/runtime/types/await.d.ts`.
