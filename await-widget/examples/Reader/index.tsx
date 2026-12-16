@@ -3,196 +3,237 @@ import {
 	HFlip,
 	HStack,
 	Text,
+	TextRender,
 	ZStack,
 	Color,
-	Group,
-	Image,
 } from 'await';
 
 // @panel {title:'Book Path',title_zh:'书籍路径'}
 const bookPath = 'sample.txt';
 // @panel {type:'slider',min:0,max:1,step:0.05,title:'Background',title_zh:'背景'}
-const background = 0.1;
+const background = 0;
 // @panel {type:'slider',min:0,max:1,step:0.05,title:'Foreground',title_zh:'前景'}
 const foreground = 0.9;
-// @panel {type:'slider',min:1,max:3,step:0.1,title:'Font Scale',title_zh:'字体缩放'}
-const fontSizeFactor = 2;
-// @panel {type:'slider',min:0,max:16,step:1,title:'Line Spacing',title_zh:'行间距'}
+// @panel {type:'slider',min:10,max:32,step:1,title:'Font Size',title_zh:'字号'}
+const fontSize = 20;
+// @panel {type:'slider',min:0,max:24,step:1,title:'Line Spacing',title_zh:'行间距'}
 const lineSpacing = 0;
-// @panel {type:'slider',min:100,max:800,step:100,title:'Font Weight',title_zh:'字体粗细'}
+// @panel {type:'slider',min:0,max:64,step:1,title:'Paragraph Indent',title_zh:'段首缩进'}
+const paragraphHeadIndent = 0;
+// @panel {type:'slider',min:100,max:900,step:100,title:'Font Weight',title_zh:'字体粗细'}
 const fontWeight = 700;
-// @panel {title:'With Padding',title_zh:'启用边距'}
-const withPadding = true;
+// @panel {type:'menu',items:['default','serif','rounded','monospaced'],title:'Font Design',title_zh:'字体风格'}
+const fontDesign = 'serif';
+// @panel {title:'Font URL',title_zh:'字体文件路径'}
+const fontURL = '';
+// @panel {type:'slider',title:'Padding',min:0,max:16,step:1,title_zh:'边距'}
+const padding = 0;
+// @panel {type:'slider',title:'Page Padding',min:0,max:24,step:1,title_zh:'页边距'}
+const pagePadding = 24;
+// @panel {type:'slider',min:0,max:3,step:1,title:'Progress Places',title_zh:'进度位数'}
+const progressDecimalPlaces = 1;
 // @panel {title:'Use Transparent',title_zh:'启用透明'}
 const useTransparent = false;
-// @panel {title:'Font URL',title_zh:'字体路径'}
-const fontURL = '';
 
 const animation: NativeAnimation = {duration: 0.6, type: 'smooth'};
-const pagePadding = {top: 16, horizontal: 16, bottom: 24};
-const padding = withPadding ? 12 : 0;
-const font: Mods = fontURL === ''
-	? {
-		fontSize: 32,
-		fontWeight,
-		lineSpacing,
-		minimumScaleFactor: 1 / 32,
-	}
-	: {
-		font: {url: fontURL, size: 32, wght: fontWeight},
-		lineSpacing,
-		minimumScaleFactor: 1 / 32,
-	};
+const cornerRadius = 86 / 3 - padding;
 const fontSmall: Mods = {
 	fontDesign: 'monospaced',
-	fontSize: 10,
-	fontWeight: 600,
+	fontSize: 9,
+	fontWeight: 700,
 	monospacedDigit: true,
 };
 
+type PageContent = Pick<TextRenderResult, 'text' | 'lines' | 'startOffset' | 'endOffset' | 'totalBytes'>;
+type Page = PageContent | 'front' | 'back';
+
+type StoredPage = {
+	request: TextRenderRequest;
+	content?: Page;
+};
+
+type ReaderState = {
+	current: StoredPage;
+	previous?: StoredPage;
+	layout?: TextRenderLayout;
+	forward: boolean;
+	flipIndex: number;
+};
+
 type EntryData = {
-	dataIndex: number;
-	delta: number;
-	pageSize: number;
-	bookSize: number;
+	forward: boolean;
+	flipIndex: number;
 	pageFrame: Size;
-	offset: number;
-	page: Page;
+	layout: TextRenderLayout;
+	current: Page;
+	previous: Page | undefined;
 };
 
-type RawPageData = {
-	bookSize: number;
-	dataIndex: number;
-	delta: number;
-	pageSize: number;
-	size: Size;
-};
+function pageContent(page: Page, size: Size, layout: TextRenderLayout) {
+	if (typeof page === 'string' || page.startOffset === page.endOffset) {
+		return <Color value={background} cornerRadius={cornerRadius} />;
+	}
 
-type Page = {
-	backPageIndex: number;
-	cornerRadius: number;
-	currContent: NativeView;
-	pageIndex: number;
-	prevContent: NativeView;
-	delta: number;
-};
-
-function pageContent(index: number, text: string, backPageIndex: number, size: Size) {
-	const content = <Text foreground={foreground} {...font} value={text} padding={pagePadding} frame={size}/>;
-	return (index <= 0 || index >= backPageIndex)
-		? <Color value={background}/>
-		: <Color
+	const progress = ((page.endOffset / page.totalBytes) * 100).toFixed(progressDecimalPlaces);
+	return (
+		<Color
 			value={background}
-			overlay={fontURL === '' ? content : <Image>{content}</Image>}
+			overlay={
+				<ZStack
+					padding={pagePadding}
+					frame={size}
+				>
+					<TextRender
+						value={{...layout, ...page}}
+						fill={foreground}
+					/>
+				</ZStack>
+			}
 			overlay_={{
 				alignment: 'bottomTrailing',
-				content: <Text value={`${index}/${backPageIndex - 1}`} {...fontSmall} foreground={[foreground, 0.5]} padding={10}/>,
-			}}/>;
-}
-
-function makePage(data: RawPageData): Page {
-	const {bookSize, pageSize, dataIndex, delta, size} = data;
-	const backPageIndex = Math.ceil(bookSize / pageSize) + 1;
-	const pageIndex = dataIndex >= bookSize + 1 ? backPageIndex : (dataIndex <= 0 ? 0 : Math.ceil(dataIndex / pageSize));
-	const prevIndex = pageIndex - delta;
-	const texts = AwaitFile.readTextByPages(bookPath, [pageIndex - 1, pageIndex - delta - 1], pageSize).map(v => v?.trim().replaceAll(/[\n\r]{2,}/g, '\n') ?? '');
-	return {
-		backPageIndex,
-		cornerRadius: 86 / 3 - padding,
-		currContent: pageContent(pageIndex, texts[0], backPageIndex, size),
-		pageIndex,
-		prevContent: pageContent(prevIndex, texts[1], backPageIndex, size),
-		delta,
-	};
-}
-
-function Book({page}: {page: Page}) {
-	const {currContent, prevContent, cornerRadius, backPageIndex, delta, pageIndex} = page;
-	const topFlag = delta === -1 && pageIndex >= backPageIndex - 1 || delta === 1 && pageIndex >= backPageIndex;
-	const bottomFlag = delta === 1 && pageIndex <= 1 || delta === -1 && pageIndex <= 0;
-	return (
-		<HFlip
-			index={pageIndex}
-			delta={delta}
-			curr={<ZStack cornerRadius={cornerRadius}>{currContent}</ZStack>}
-			leadingHidden={bottomFlag}
-			prev={<ZStack cornerRadius={cornerRadius}>{prevContent}</ZStack>}
-			trailingHidden={topFlag}
+				content: (
+					<HStack spacing={2} {...fontSmall} foreground={[foreground, 0.5]} padding={{horizontal: 18, vertical: 9}}>
+						<Text value={progress}/>
+						<Text value={'%'}/>
+					</HStack>
+				),
+			}}
+			cornerRadius={cornerRadius}
 		/>
 	);
 }
 
 function widget(entry: WidgetEntry<EntryData>) {
-	const {pageSize, bookSize, offset, pageFrame, page, renderingMode} = entry;
-	const content = (
+	const {pageFrame, layout, forward, flipIndex, current, renderingMode} = entry;
+	const previous = entry.previous ?? current;
+	const earlier = forward ? previous : current;
+	const later = forward ? current : previous;
+	const horizontalOffset = current === 'front'
+		? -pageFrame.width / 4
+		: (current === 'back'
+			? pageFrame.width / 4
+			: 0);
+	const transparent = renderingMode === 'fullColor' && useTransparent;
+	return (
 		<ZStack
-			frame={pageFrame}
-			geometryGroup
-			pixelPerfectCenter={{x: offset}}
-			animation_={animation}
+			compositingGroup={transparent}
+			luminanceToAlpha={transparent}
+			colorInvert={transparent}
 		>
-			<Book page={page}/>
+			<HFlip
+				index={flipIndex}
+				delta={forward ? 1 : -1}
+				curr={pageContent(current, pageFrame, layout)}
+				prev={pageContent(previous, pageFrame, layout)}
+				leadingHidden={earlier === 'front'}
+				trailingHidden={later === 'back'}
+				frame={pageFrame}
+				geometryGroup
+				pixelPerfectCenter={{x: horizontalOffset}}
+				animation_={animation}
+			/>
 			<HStack>
-				<FullButton intent={app.change(pageSize, bookSize, -1)}/>
-				<FullButton intent={app.change(pageSize, bookSize, 1)}/>
+				<FullButton intent={app.turn(false, layout)} />
+				<FullButton intent={app.turn(true, layout)} />
 			</HStack>
 		</ZStack>
 	);
-	if (renderingMode === 'fullColor' && useTransparent) {
-		return <Group compositingGroup luminanceToAlpha colorInvert>{content}</Group>;
-	}
-
-	return content;
 }
 
-function change(pageSize: number, bookSize: number, diff: number) {
-	const dataIndex = AwaitStore.num('dataIndex');
-	if (dataIndex === bookSize && diff > 0) {
-		AwaitStore.set('dataIndex', bookSize + 1);
-	} else if (dataIndex >= bookSize + 1 && diff < 0) {
-		AwaitStore.set('dataIndex', bookSize);
-	} else if (dataIndex <= 0 && diff > 0) {
-		AwaitStore.set('dataIndex', 1);
-	} else if (dataIndex === 1 && diff < 0) {
-		AwaitStore.set('dataIndex', 0);
-	} else {
-		AwaitStore.set('dataIndex', Math.max(0, Math.min(bookSize + 1, dataIndex + diff * pageSize)));
+function renderPage(request: TextRenderRequest, layout: TextRenderLayout): Page {
+	const result = AwaitFile.renderText(bookPath, request, layout);
+	if (!result) {
+		return request.forward ? 'back' : 'front';
 	}
 
-	AwaitStore.set('delta', diff > 0 ? 1 : -1);
+	const {text, lines, startOffset, endOffset, totalBytes} = result;
+	return {
+		text, lines, startOffset, endOffset, totalBytes,
+	};
+}
+
+function turn(forward: boolean, layout: TextRenderLayout) {
+	// Widget buttons can outlive their entry; use the latest stored progress.
+	const {current, previous, layout: savedLayout, forward: lastForward, flipIndex} = readState();
+	const sameLayout = compare(savedLayout, layout);
+	const content = (sameLayout ? current.content : undefined) ?? renderPage(current.request, layout);
+	// Reversing restores the exact page request, even before the next timeline runs.
+	let target = sameLayout && forward !== lastForward ? previous : undefined;
+	if (!target) {
+		if (typeof content === 'string' && forward === current.request.forward) {
+			return;
+		}
+
+		target = {
+			request: {
+				offset: typeof content === 'string' ? current.request.offset : (forward ? content.endOffset : content.startOffset),
+				forward,
+			},
+		};
+	}
+
+	AwaitStore.set('state', {
+		current: target,
+		// Keep the request for reversing and the page content for the flip.
+		previous: {request: current.request, content},
+		layout,
+		forward,
+		flipIndex: flipIndex + (forward ? 1 : -1),
+	});
+}
+
+function readState(): ReaderState {
+	return AwaitStore.get<ReaderState>('state') ?? {
+		current: {request: {offset: 0, forward: false}},
+		forward: false,
+		flipIndex: 0,
+	};
 }
 
 function widgetTimeline(context: TimelineContext): Timeline<EntryData> {
 	const {width, height} = context.size;
-	let pageWidth = Math.ceil(width / 2) * 2;
-	let pageHeight = Math.ceil(height / 2) * 2;
-	if (withPadding) {
-		pageWidth = Math.floor(width / 2 - padding) * 2;
-		pageHeight = Math.floor(height / 2 - padding) * 2;
+	const evenSize = (size: number) => (padding === 0 ? Math.ceil(size / 2) : Math.floor(size / 2 - padding)) * 2;
+	const pageFrame = {width: evenSize(width), height: evenSize(height)};
+	const layout: TextRenderLayout = {
+		width: pageFrame.width - pagePadding * 2,
+		height: pageFrame.height - pagePadding * 2,
+		fontSize,
+		fontWeight,
+		...(lineSpacing > 0 && {lineSpacing}),
+		...(paragraphHeadIndent > 0 && {paragraphHeadIndent}),
+		...(fontURL ? {fontURL} : {fontDesign}),
+	};
+	const state = readState();
+	const {forward, flipIndex} = state;
+	const sameLayout = compare(state.layout, layout);
+	const current = renderPage(state.current.request, layout);
+	// Timelines for other layouts must not erase the last turn's pages.
+	if (sameLayout) {
+		AwaitStore.set('state', {...state, current: {...state.current, content: current}});
 	}
 
-	const pageFrame = {
-		width: pageWidth,
-		height: pageHeight,
+	return {
+		entries: [{
+			date: new Date(),
+			pageFrame,
+			layout,
+			forward,
+			flipIndex,
+			current,
+			previous: sameLayout ? state.previous?.content : undefined,
+		}],
 	};
-	const bookSize = AwaitFile.fileSize(bookPath) ?? 0;
-	const pageSize = Math.floor((pageWidth - pagePadding.horizontal) * (pageHeight - pagePadding.bottom - pagePadding.top) / fontSizeFactor / 100);
-	const dataIndex = AwaitStore.num('dataIndex');
-	const delta = dataIndex >= bookSize + 1 ? 1 : (dataIndex <= 0 ? -1 : AwaitStore.num('delta', -1));
-	const page = makePage({
-		bookSize, dataIndex, delta, pageSize, size: pageFrame,
-	});
-	const {pageIndex, backPageIndex} = page;
-	const offset = pageIndex <= 0 ? -pageWidth / 4 : (pageIndex >= backPageIndex ? pageWidth / 4 : 0);
-	const entries = [{
-		date: new Date(), dataIndex, delta, bookSize, pageSize, pageFrame, offset, page,
-	}];
-	return {entries};
 }
 
 const app = Await.define({
 	widget,
 	widgetTimeline,
-	widgetIntents: {change},
-	widgetFamilies: ['small', 'medium', 'large', 'extraLarge', 'extraLargePortrait'],
+	widgetIntents: {turn},
+	widgetFamilies: [
+		'small',
+		'medium',
+		'large',
+		'extraLarge',
+		'extraLargePortrait',
+	],
 });
