@@ -72,7 +72,7 @@ function SmallWidget({entry}: {
 					<Spacer/>
 					<ControlButton
 						icon={player.isFavorite ? 'heart.fill' : 'heart'}
-						intent={app.favorite(player.isFavorite ? 'clearRating' : 'favorite', player.id)}
+						intent={app.command(player.isFavorite ? 'clearRating' : 'favorite')}
 						foreground={player.primary}
 						background={player.background}
 					/>
@@ -140,7 +140,6 @@ function getPlayerInfo(nowPlaying: AwaitNowPlayingInfo, isTrans: boolean) {
 		tertiary,
 		isPlaying: nowPlaying.state === 'playing',
 		isFavorite: nowPlaying.isFavorite,
-		id: nowPlaying.id,
 		title: displayText(nowPlaying.title, 'Song'),
 		artist: displayText(nowPlaying.artistName, 'Artist'),
 		album: displayText(nowPlaying.albumTitle, 'Album').toUpperCase(),
@@ -185,7 +184,7 @@ function TrackText({
 				</VStack>
 				<ControlButton
 					icon={player.isFavorite ? 'heart.fill' : 'heart'}
-					intent={app.favorite(player.isFavorite ? 'clearRating' : 'favorite', player.id)}
+					intent={app.command(player.isFavorite ? 'clearRating' : 'favorite')}
 					foreground={player.primary}
 					background={player.background}
 				/>
@@ -269,10 +268,6 @@ function ControlButton({
 	);
 }
 
-async function favorite(cmd: 'favorite' | 'clearRating', id?: string) {
-	if (id) await AwaitMusic.playerCommand(cmd, {source: 'song', id});
-}
-
 async function command(cmd: AwaitMusicPlayerCommand, config?: AwaitMusicPlayConfig) {
 	await AwaitMusic.playerCommand(cmd, config);
 }
@@ -296,7 +291,7 @@ const app = Await.define({
 	widget,
 	widgetTimeline,
 	widgetIntents: {
-		command, favorite, restart,
+		command, restart,
 	},
 	widgetFamilies: ['small', 'medium'],
 	autoAccented: false,
