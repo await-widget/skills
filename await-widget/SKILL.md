@@ -2,7 +2,7 @@
 name: await-widget
 description: Develop and review user-authored widgets with Await's public TSX runtime and CLI. Use for Await widget projects, layout, timelines, button intents, panels, resources, type checks, sync, build errors, and previews.
 metadata:
-  version: "1.0.10"
+  version: "1.0.11"
 ---
 
 ## Install the Skill
